@@ -1,6 +1,5 @@
 
-void MatrixTranspose(float* matrixA,float* result);
-void MatrixAddition(float* matrixA,float* matrixB,float* result);
+void MatrixTranspose(float* matrixA,float* result);                                                                                   
 void MatrixMultiplication(float* matrixA,float* matrixB,float* result);
 void MatrixElementWiseMultiplication(float* matrixA,float* matrixB,float* result);
 void MatrixDet2x2(float* matrixA,float* result);
