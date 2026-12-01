@@ -1,37 +1,9 @@
+#include "matrixOp.h"
 
-void MatrixTranspose(float* matrixA,float* result);
-{
-
-}
-void MatrixAddition(float* matrixA,float* matrixB,float* result);
-{
-
-}
-void MatrixMultiplication(float* matrixA,float* matrixB,float* result);
-{
-
-}
-void MatrixElementWiseMultiplication(float* matrixA,float* matrixB,float* result);
-{
-
-}
-void MatrixDet2x2(float* matrixA,float* result);
-{
-
-}
-void MatrixDet3x3(float* matrixA,float* result);
-{
-
-}
-void MatrixAdjoint3x3(float* matrixA,float* result);
-{
-
-}
-void MatrixInverse3x3(float* matrixA,float* result);
-{
-
-}
-void MatrixPseudoInverse3x3(float* matrixA,float* result);
-{
-
+void MatrixTranspose(float* matrixA, float* result) {
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            result[j * 3 + i] = matrixA[i * 3 + j];
+        }
+    }
 }
