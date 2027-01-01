@@ -1,67 +1,79 @@
-#include "matrix op.h"
+#include <stddef.h>
 
-// 計算 3x3 矩陣的行列式 (Determinant)
-// 參數：
-//   matrixA: 指向包含 9 個 float 的一維陣列 (Row-major 排列: 索引為 i * 3 + j)
-//   result : 指向單一 float 變數，用來儲存計算結果
-void MatrixDet3x3(float* matrixA, float* result) {
-    // 將 3x3 矩陣的 9 個元素取出來，對應講義公式：
-    // | a b c |   索引: | 0 1 2 |
-    // | d e f |         | 3 4 5 |
-    // | g h i |         | 6 7 8 |
-    float a = matrixA[0], b = matrixA[1], c = matrixA[2];
-    float d = matrixA[3], e = matrixA[4], f = matrixA[5];
-    float g = matrixA[6], h = matrixA[7], i = matrixA[8];
-
-    // 依照公式 det(A) = a(ei - fh) - b(di - fg) + c(dh - eg) 計算
-    float det = a * (e * i - f * h)
-              - b * (d * i - f * g)
-              + c * (d * h - e * g);
-
-    // 將結果寫入 result 指標所指向的變數
-    *result = det;
+/* 輔助函式：計算 2x2 子矩陣行列式 (ad - bc) */
+static float det2x2_local(float a, float b, float c, float d) {
+    return a * d - b * c;
 }
 
-// 計算 3x3 矩陣的伴隨矩陣 (Adjoint Matrix)
-// 參數：
-//   matrixA: 指向包含 9 個 float 的一維陣列 (輸入矩陣)
-//   result : 指向包含 9 個 float 的一維陣列 (輸出結果)
-void MatrixAdjoint3x3(float* matrixA, float* result) {
-    float cofactor[9]; // 暫存餘因子矩陣 (Cofactor Matrix)
+/* 輔助函式：避免出現 -0.0f，讓輸出與比對更乾淨 */
+static float clean_zero(float v) {
+    return (v == 0.0f) ? 0.0f : v;
+}
 
-    // 外層兩個迴圈：依序決定目前要計算哪一個位置 (i 列, j 欄) 的餘因子
+/*
+ * 計算 3x3 矩陣行列式
+ * matrixA：長度 9 的 float 一維陣列 (row-major: i * 3 + j)
+ * result ：指向單一 float 變數，儲存 det(A)
+ * 公式：det(A) = a(ei - fh) - b(di - fg) + c(dh - eg)
+ */
+void MatrixDet3x3(float* matrixA, float* result) {
+    if (matrixA == NULL || result == NULL) {
+        return;
+    }
+
+    float a = matrixA[0 * 3 + 0];
+    float b = matrixA[0 * 3 + 1];
+    float c = matrixA[0 * 3 + 2];
+    float d = matrixA[1 * 3 + 0];
+    float e = matrixA[1 * 3 + 1];
+    float f = matrixA[1 * 3 + 2];
+    float g = matrixA[2 * 3 + 0];
+    float h = matrixA[2 * 3 + 1];
+    float k = matrixA[2 * 3 + 2];
+
+    /* 依第一列展開，對應 2x2 子行列式 */
+    float term1 = a * det2x2_local(e, f, h, k);
+    float term2 = b * det2x2_local(d, f, g, k);
+    float term3 = c * det2x2_local(d, e, g, h);
+
+    *result = clean_zero(term1 - term2 + term3);
+}
+
+/*
+ * 計算 3x3 矩陣伴隨矩陣 adj(A) = C^T
+ * matrixA：長度 9 的 float 一維陣列 (row-major: i * 3 + j)
+ * result ：長度 9 的 float 一維陣列，儲存伴隨矩陣
+ */
+void MatrixAdjoint3x3(float* matrixA, float* result) {
+    if (matrixA == NULL || result == NULL) {
+        return;
+    }
+
+    float cofactor[9];
+
+    /* 外層 i：要刪除的列；內層 j：要刪除的欄 */
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 3; j++) {
-            float sub[4];  // 存放刪除第 i 列、第 j 欄後剩下的 2x2 子矩陣 (共 4 個元素)
-            int idx = 0;   // sub 陣列的寫入索引 (0 ~ 3)
+            float sub[4];
+            int idx = 0;
 
-            // 內層兩個迴圈：掃描原本 3x3 矩陣的所有元素 (r 列, c 欄)
+            /* 收集移除第 i 列與第 j 欄後的 2x2 子矩陣元素 */
             for (int r = 0; r < 3; r++) {
-                if (r == i) continue; // 跳過第 i 列
-
-                for (int c = 0; c < 3; c++) {
-                    if (c == j) continue; // 跳過第 j 欄
-
-                    // 將未被刪除的元素依序放入 sub 陣列
-                    sub[idx] = matrixA[r * 3 + c];
-                    idx++;
+                if (r == i) continue;
+                for (int col = 0; col < 3; col++) {
+                    if (col == j) continue;
+                    sub[idx++] = matrixA[r * 3 + col];
                 }
             }
 
-            // 計算 2x2 子矩陣的行列式：ad - bc
-            float det2x2 = sub[0] * sub[3] - sub[1] * sub[2];
-
-            // 根據 (-1)^(i+j) 決定正負號：
-            // i + j 為偶數 -> +1，奇數 -> -1
+            float minor_det = det2x2_local(sub[0], sub[1], sub[2], sub[3]);
+            /* 依 (-1)^(i+j) 決定正負號（棋盤格 + - + / - + - / + - +） */
             float sign = ((i + j) % 2 == 0) ? 1.0f : -1.0f;
-
-            // 存入餘因子矩陣的 (i, j) 位置
-            cofactor[i * 3 + j] = sign * det2x2;
+            cofactor[i * 3 + j] = clean_zero(sign * minor_det);
         }
     }
 
-    // 將餘因子矩陣轉置，得到伴隨矩陣 adj(A) = C^T
-    // 原本的 (i, j) 元素會放到結果的 (j, i) 位置
+    /* 將餘因子矩陣轉置得到伴隨矩陣：adj[j][i] = cofactor[i][j] */
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 3; j++) {
             result[j * 3 + i] = cofactor[i * 3 + j];
